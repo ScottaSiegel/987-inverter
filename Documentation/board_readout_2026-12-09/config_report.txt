@@ -1,0 +1,166 @@
+== PARAMETERS (live RAM; flash param page is blank, so all are firmware defaults) ==
+
+[Motor]
+  boost          1700 dig                     id=1    
+  fweak          90 Hz                        id=2    
+  fweakstrt      400 Hz                       id=134  
+  fconst         180 Hz                       id=99   
+  udcnom         0 V                          id=78   
+  fslipmin       1 Hz                         id=37   
+  fslipmax       3 Hz                         id=33   
+  fslipconstmax  5 Hz                         id=100  
+  polepairs      2                            id=32   
+  respolepairs   1                            id=93   
+  sincosofs      2048 dig                     id=131  
+  encmode        0 (Single)                   id=75   
+  fmax           200 Hz                       id=9    
+  numimp         60 ppr                       id=15   
+  dirchrpm       100 rpm                      id=87   
+  dirmode        1 (Switch)                   id=95   
+  snsm           12 (KTY83-110)               id=46   
+
+[Inverter]
+  pwmfrq         1 (8.8kHz)                   id=13   
+  pwmpol         0 (ActHigh)                  id=52   
+  deadtime       63 dig                       id=14   
+  ocurlim        100 A                        id=22   
+  il1gain        4.6875 dig/A                 id=27   
+  il2gain        4.6875 dig/A                 id=28   
+  udcgain        6.15625 dig/V                id=29   
+  udcofs         0 dig                        id=77   
+  udclim         540 V                        id=48   
+  snshs          0 (JCurve)                   id=45   
+  pinswap        0 (None)                     id=109  
+
+[Throttle]
+  potmin         0 dig                        id=17   
+  potmax         3500 dig                     id=18   
+  pot2min        4095 dig                     id=63   
+  pot2max        4095 dig                     id=64   
+  potmode        0 (SingleRegen)              id=82   
+  potlinearity   99.875 %                     id=164  
+  throtramp      100 %/10ms                   id=81   
+  throtramprpm   20000 rpm                    id=85   
+  ampmin         10 %                         id=4    
+  slipstart      50 %                         id=90   
+  sinecurve      0 (VoltageSlip)              id=146  
+  throtfilter    4 dig                        id=147  
+
+[Regen]
+  brakeregen     -50 %                        id=38   
+  regenramp      100 %/10ms                   id=68   
+  regentravel    30 %                         id=19   
+  offthrotregen  -30 %                        id=49   
+  cruiseregen    -30 %                        id=124  
+  regenrampstr   10 Hz                        id=39   
+  maxregentravelhz 0 Hz                         id=158  
+  brklightout    -50 %                        id=67   
+
+[Derating]
+  bmslimhigh     50 %                         id=55   
+  bmslimlow      -1 %                         id=56   
+  udcmin         450 V                        id=42   
+  udcmax         520 V                        id=43   
+  idcmax         5000 A                       id=96   
+  idcmin         -5000 A                      id=98   
+  idckp          2 dig                        id=130  
+  idcflt         9 dig                        id=132  
+  tmphsmax       85 °C                        id=125  
+  tmpmmax        300 °C                       id=127  
+  throtmax       100 %                        id=97   
+  throtmin       -100 %                       id=119  
+  accelmax       1000 rpm/10ms                id=153  
+  accelflt       3 dig                        id=154  
+  iacmax         5000 A                       id=89   
+  ifltrise       10 dig                       id=91   
+  ifltfall       3 dig                        id=92   
+
+[Charger]
+  chargemode     0 (Off)                      id=74   
+  chargecur      0 A                          id=71   
+  chargekp       80 dig                       id=72   
+  chargeki       10 dig                       id=126  
+  chargeflt      8 dig                        id=73   
+  chargepwmin    0 %                          id=128  
+  chargepwmax    90 %                         id=79   
+
+[Automation]
+  idlespeed      -100 rpm                     id=54   
+  idlethrotlim   50 %                         id=65   
+  idlemode       3 (Off)                      id=66   
+  holdkp         -0.25                        id=138  
+  speedkp        0.25                         id=53   
+  speedflt       5                            id=57   
+  cruisemode     0 (Off)                      id=62   
+  cruisethrotlim 50 %                         id=155  
+
+[Contactor Control]
+  udcsw          330 V                        id=20   
+  udcswbuck      540 V                        id=80   
+  tripmode       0 (AllOff)                   id=86   
+  bootprec       0 (Off)                      id=135  
+  outmode        0 (DcSw)                     id=121  
+  fanthresh      50 °C                        id=122  
+
+[Aux PWM]
+  pwmfunc        0 (tmpm)                     id=58   
+  pwmgain        100                          id=40   
+  pwmofs         0 dig                        id=41   
+
+[Communication]
+  canspeed       2 (500k)                     id=83   
+  canperiod      0 (100ms)                    id=88   
+  nodeid         1                            id=129  
+  controlid      63                           id=156  
+  controlcheck   1 (StmCrc8)                  id=157  
+
+[Testing]
+  manualstart    0 (Off)                      id=150  (test) 
+  fslipspnt      0 Hz                         id=151  (test) 
+  ampnom         0 %                          id=152  (test) 
+
+== SPOT VALUES (snapshot) ==
+  version      4 (5.39.R-sine)
+  hwver        3 (Tesla)
+  opmode       0 (Off)
+  lasterr      0 
+  status       4 (UdcBelowUdcSw)
+  udc          209.531 V
+  idc          0 A
+  il1          0 A
+  il2          0 A
+  ilmax        0 A
+  uac          0 V
+  il1rms       0 A
+  il2rms       0 A
+  boostcalc    1700 dig
+  fweakcalc    400 Hz
+  fstat        0 Hz
+  speed        0 rpm
+  cruisespeed  -1 rpm
+  turns        0 
+  amp          0 dig
+  angle        0 °
+  pot          40 dig
+  pot2         40 dig
+  regenpreset  100 %
+  potnom       -29.0938 %
+  seldir       0 (Neutral)
+  rotordir     0 (Neutral)
+  tmphs        0 °C
+  tmpm         -19.9688 °C
+  uaux         16.4375 V
+  pwmio        0 
+  canio        0 (?)
+  din_cruise   0 (Off)
+  din_start    0 (Off)
+  din_brake    0 (Off)
+  din_mprot    1 (Ok)
+  din_forward  0 (Off)
+  din_reverse  0 (Off)
+  din_emcystop 1 (Ok)
+  din_ocur     1 (Ok)
+  din_desat    1 (Ok)
+  din_bms      0 (Off)
+  uptime       6289 10ms
+  cpuload      2 %
