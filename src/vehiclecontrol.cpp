@@ -95,6 +95,7 @@ bool VehicleControl::CanReceive(uint32_t canId, uint32_t data[2], uint8_t)
    //We check for CRC and sequence counter errors. As long as we stay below maxErrors
    //we can heal bad frames with good frames. Once we've surpassed maxErrors we do
    //not recover and require a restart
+   // 987 REVIEW I2: after 5 net CRC/counter errors 0x3F is ignored until restart. The VCU sees only a silent inverter.
    if (calcCrc != crc)
    {
       ErrorMessage::Post(ERR_CANCRC);
@@ -291,6 +292,7 @@ float VehicleControl::ProcessThrottle()
    bool determineDirection = GetCruiseCreepCommand(finalSpnt, throtSpnt);
    finalSpnt = Throttle::RampThrottle(finalSpnt);
 
+   // 987 REVIEW R6: on Tesla hardware the BMS input (including CAN bit 32) has no effect. Do not rely on it.
    if (hwRev != HW_TESLA)
       Throttle::BmsLimitCommand(finalSpnt, Param::GetBool(Param::din_bms));
 
@@ -398,6 +400,7 @@ void VehicleControl::GetDigInputs()
 
    canIoActive |= canio != 0;
 
+   // 987 REVIEW R1: CAN timeout clears canio only. The inverter stays in RUN; it stops switching only because direction falls to neutral.
    if ((rtc_get_counter_val() - lastCanRxTime) >= CAN_TIMEOUT && canIoActive)
    {
       canio = 0;
@@ -527,6 +530,7 @@ float VehicleControl::ProcessUdc()
       ErrorMessage::Post(ERR_OVERVOLTAGE);
    }
 
+   // 987 REVIEW R8: posts ERR_PRECHARGE on every key-on where the BMS has not precharged within 5 s of inverter boot.
    if (udcfp < (udcsw / 2) && rtc_get_counter_val() > PRECHARGE_TIMEOUT && DigIo::prec_out.Get())
    {
       DigIo::err_out.Set();
@@ -700,6 +704,7 @@ float VehicleControl::GetUserThrottleCommand()
       Param::SetInt(Param::pot2, pot2val);
    }
 
+   // 987 REVIEW I5: pot from the VCU is raw ADC digits, scaled here with the inverter's own potmin/potmax. Must match the VCU's settings.
    bool inRange1 = Throttle::CheckAndLimitRange(potval, 0);
    bool inRange2 = Throttle::CheckAndLimitRange(pot2val, 1);
 

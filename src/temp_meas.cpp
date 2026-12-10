@@ -135,6 +135,7 @@ float TempMeas::Lookup(int digit, Sensors sensorId)
       if ((sensor->coeff == NTC && cur >= digit) || (sensor->coeff == PTC && cur <= digit))
       {
          //we are outside the lookup table range, return minimum
+         // 987 REVIEW R9: out-of-table readings clamp to the table ends. A failed sensor can read as cold, so no derating.
          if (0 == i) return sensor->tempMin;
          float a = sensor->coeff == NTC?cur - digit:digit - cur;
          float b = sensor->coeff == NTC?cur - last:last - cur;

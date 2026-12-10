@@ -73,6 +73,7 @@ static void StartInverter(Terminal* , char *arg)
 {
    arg = my_trim(arg);
    #if CONTROL == CTRL_SINE
+   // 987 REVIEW R3: 'start' also bypasses the start conditions, and enables PWM at once without the current offset calibration.
    int val = my_atoi(arg);
    if (val < MOD_LAST)
    {

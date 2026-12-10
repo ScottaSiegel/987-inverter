@@ -58,6 +58,7 @@ void PwmGeneration::Run()
       SineCore::Calc(angle);
 
       /* Shut down PWM on zero voltage request */
+      // 987 REVIEW R4: with a direction selected, PWM keeps running at ampmin even at zero torque.
       if (0 == amp || 0 == dir)
       {
          timer_disable_break_main_output(PWM_TIMER);
@@ -211,6 +212,7 @@ s32fp PwmGeneration::GetIlMax(s32fp il1, s32fp il2)
 PwmGeneration::EdgeType PwmGeneration::CalcRms(s32fp il, EdgeType& lastEdge, s32fp& max, s32fp& rms, int& samples, s32fp prevRms)
 {
    const s32fp oneOverSqrt2 = FP_FROMFLT(0.707106781187);
+   // 987 REVIEW U2: divides by zero when frq < 1 Hz. Cortex-M3 returns 0 unless DIV_0_TRP is set, so harmless today.
    int minSamples = pwmfrq / (4 * FP_TOINT(frq));
    EdgeType edgeType = NoEdge;
 
@@ -258,9 +260,11 @@ s32fp PwmGeneration::ProcessCurrents()
    {
       Param::SetFixed(Param::il1rms, rms);
 
+      // 987 REVIEW U1: always true; '&&' was meant. Harmless because ProcessCurrents() runs only in the run modes.
       if (opmode != MOD_BOOST || opmode != MOD_BUCK)
       {
          //rough approximation as we do not take power factor into account
+         // 987 REVIEW R7: rough idc estimate (no power factor). idcmax/idcmin limits based on it are approximate.
          s32fp idc = (SineCore::GetAmp() * rms) / SineCore::MAXAMP;
          idc = FP_MUL(idc, FP_FROMFLT(1.2247)); //multiply by sqrt(3)/sqrt(2)
          idc *= fslip < 0 ? -1 : 1;

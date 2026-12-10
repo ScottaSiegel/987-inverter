@@ -64,6 +64,7 @@ static bool seenBrakePedal = false;
 static void Ms100Task(void)
 {
    DigIo::led_out.Toggle();
+   // 987 REVIEW R10: the watchdog is only fed here, never started in this firmware. Check that the bootloader starts it.
    iwdg_reset();
    float cpuLoad = PwmGeneration::GetCpuLoad() + scheduler->GetCpuLoad();
    Param::SetFloat(Param::cpuload, cpuLoad / 10);
@@ -129,6 +130,7 @@ static void RunCharger(float udc)
 static void Ms10Task(void)
 {
    static int initWait = 0;
+   // 987 REVIEW R5: opmode is read before ProcessUdc() below can set MOD_OFF on overvoltage, so the stop takes effect one tick (10 ms) later.
    int opmode = Param::GetInt(Param::opmode);
    int chargemode = Param::GetInt(Param::chargemode);
    int newMode = MOD_OFF;
@@ -156,6 +158,7 @@ static void Ms10Task(void)
    stt |= DigIo::emcystop_in.Get() || hwRev == HW_REV3 ? STAT_NONE : STAT_EMCYSTOP;
    stt |= DigIo::mprot_in.Get() ? STAT_NONE : STAT_MPROT;
    stt |= torquePercent > 0 ? STAT_POTPRESSED : STAT_NONE;
+   // 987 REVIEW R4: udcsw is checked only to start. Once in RUN, low udc (BMS open or precharging) does not stop the inverter.
    stt |= udc >= Param::GetFloat(Param::udcsw) ? STAT_NONE : STAT_UDCBELOWUDCSW;
    stt |= udc < Param::GetFloat(Param::udclim) ? STAT_NONE : STAT_UDCLIM;
    stt |= seenBrakePedal ? STAT_NONE : STAT_BRAKECHECK;
@@ -191,6 +194,8 @@ static void Ms10Task(void)
             }
          }
       }
+      // 987 REVIEW R2: start is level triggered. If start is still high on the tick after a trip, opmode goes straight back to RUN;
+      // initWait is still -1, so PwmGeneration::SetOpmode() is never called and Run() re-enables the outputs once the break input clears.
       else if (Param::GetBool(Param::din_start) || Param::GetBool(Param::manualstart) ||
               (Param::GetInt(Param::tripmode) == TRIP_AUTORESUME && PwmGeneration::Tripped()))
       {
@@ -380,6 +385,7 @@ static void UpgradeParameters()
       Param::SetFixed(Param::potmax, maxPotMax);
 
    //Remove CAN mapping for safety critical values
+   // 987 REVIEW R3: only these five are protected. An RX map onto opmode, seldir or din_* is still accepted and written without a range check.
    canMap->Remove(Param::pot);
    canMap->Remove(Param::pot2);
    canMap->Remove(Param::canio);
@@ -430,6 +436,7 @@ extern "C" int main(void)
    s.AddTask(Ms100Task, 100);
    s.AddTask(Ms10Task, 10);
 
+   // 987 REVIEW R8: inverter precharge output on at boot. Unwired in the 987 (the BMS precharges); ERR_PRECHARGE follows 5 s later if udc is still low.
    DigIo::prec_out.Set();
 
    Terminal t(USART3, TermCmds);

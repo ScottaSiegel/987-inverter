@@ -36,6 +36,7 @@ bool InverterSdo::ProcessUserSpaceSdo(SdoFrame* sdoFrame)
    {
       switch (sdoFrame->subIndex)
       {
+      // 987 REVIEW R3: any CAN node can set any opmode here, bypassing the start conditions in Ms10Task (udcsw, emcystop, mprot, pot).
       case START_COMMAND_SUBINDEX:
          sdoFrame->cmd = SDO_WRITE_REPLY;
          if (sdoFrame->data < MOD_LAST)
