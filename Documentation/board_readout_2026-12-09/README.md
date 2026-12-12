@@ -86,3 +86,20 @@ Only logic power and the ST-LINK were connected: **no HV, no sensors, no throttl
 - **`udcgain` is still the default 6.175** (6.156 in fixed point). It needs a known voltage on the DC link, or the LDU board's documented value. The offset assumes the sense chain reads a true zero on the bench (logic power only). Confirm with a two-point check when the gain is calibrated.
 - **R8 confirmed:** with udc now reading about 0, `lasterr` = 10 PRECHARGE 5 s after every boot (`udc < udcsw/2` with `prec_out` on). It is one-shot (`prec_out` is cleared), sets `err_out`, and is cleared at the next start. Before calibration, udc read 210 V > 165 V, which hid it.
 - From here on the probe is an ST-LINK/V2 (0483:3748, no virtual COM port). The same OpenOCD `interface/stlink.cfg` works.
+
+## Update 2026-12-11: udc calibrated at the logic-board input (udcofs 11, udcgain 3.71875)
+**The 12-09 `udcofs` = 1290 was wrong.** UDC_SENSE_HIGH was unconnected, so 1290 was the level of an open input, not a zero. On this board UDC_SENSE_HIGH goes through 3.3 kΩ to PC3 (ADC1 channel 13), measured against GND. UDC_SENSE_LOW is not connected. The HV front end is on the Tesla power board: about 3 mV at UDC_SENSE_HIGH per bus volt (Damien's measurement, per diyelectriccar). The 3.3 V rail measured 3.29 V.
+
+Bench points: **bench only, logic board not connected to the motor or the Tesla power board.** A bench supply drove UDC_SENSE_HIGH against GND (setpoints 1.25 V and 1.35 V; 0 V by shorting the input to GND). The meter at the pin read 1.26 V and 1.36 V, and **the meter readings were used for the fit**. 40 samples each of `udcFiltered`:
+
+| Pin (meter) | Raw counts | Fit | Residual |
+|---|---|---|---|
+| 0 V (shorted) | 11.5 | 11.5 | 0 |
+| 1.26 V | 1573 | 1573.6 | −0.6 |
+| 1.36 V | 1698 | 1697.6 | +0.4 |
+
+Fit: 1239.8 counts per pin volt, offset 11.5. **`udcofs` = 11; `udcgain` = 1239.8 × 0.003 = 3.719, so 3.71875** (fixed point). `editpage.py` changed only those two entries in the CRC-verified `param_page2.bin` (now `param_page3.bin`). The page was written, CRC-verified on chip, and the board reset. After boot the live values are udcgain 3.71875 and udcofs 11, and udc reads 0.25 V with the input shorted (noise ±1.5 V). Saved non-defaults: udcgain, udcofs, potmode 2.
+
+- **This calibrates only the logic-board ADC path.** The bus-volt gain depends on the 3 mV/V front-end figure on the Tesla power board, which was not connected. Verify once the board is installed on the LDU, with a known DC bus voltage measured by a meter.
+- **New finding: an open UDC sense input reads ~344 V.** Open, the pin floats at about 1290 counts, which is (1290 − 11) / 3.72 ≈ 344 V, above the default `udcsw` 330 V. A broken or unplugged sense lead would pass the start check and blind the overvoltage trip (same kind of failure as R9). Proposal: a pull-down on the input, or a firmware plausibility check.
+- **Probe:** the ST-LINK/V2 clone gives corrupted bulk reads (flash dumps differ run to run) and reports the target at 2.06 V (the rail is really 3.29 V). Single reads with retry and agreement checks, and halted on-chip CRC verify (`verify_image`), are reliable. Bulk dumps through this probe are not.
