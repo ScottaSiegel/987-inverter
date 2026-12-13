@@ -65,11 +65,12 @@ DEPENDS  = $(patsubst %.o,obj/%.d, $(OBJSL))
 vpath %.c src/ libopeninv/src
 vpath %.cpp src/ libopeninv/src
 
-OPENOCD_BASE	= /usr
-OPENOCD		= $(OPENOCD_BASE)/bin/openocd
-OPENOCD_SCRIPTS	= $(OPENOCD_BASE)/share/openocd/scripts
-OPENOCD_FLASHER	= $(OPENOCD_SCRIPTS)/interface/parport.cfg
-OPENOCD_BOARD	= $(OPENOCD_SCRIPTS)/board/olimex_stm32_h103.cfg
+# ST-Link over SWD. tools/openocd_inverter.tcl picks the one connected to the
+# inverter by its chip id. Two attached: BOARD_PROBE=<usb location> make flash
+OPENOCD		?= openocd
+OPENOCD_IFACE	?= interface/stlink.cfg
+OPENOCD_CMD	= $(OPENOCD) -f $(OPENOCD_IFACE) -f target/stm32f1x.cfg \
+		  -f tools/openocd_inverter.tcl
 
 # Be silent per default, but 'make V=1' will show all compiler calls.
 ifneq ($(V),1)
@@ -140,17 +141,13 @@ clean:
 	$(Q)rm -f $(BINARY).list
 
 flash: images
-	@printf "  FLASH   $(BINARY).bin\n"
-	@# IMPORTANT: Don't use "resume", only "reset" will work correctly!
-	$(Q)$(OPENOCD) -s $(OPENOCD_SCRIPTS) \
-		       -f $(OPENOCD_FLASHER) \
-		       -f $(OPENOCD_BOARD) \
-		       -c "init" -c "reset halt" \
-		       -c "flash write_image erase $(BINARY).hex" \
-		       -c "reset" \
-		       -c "shutdown" $(NULL)
+	@printf "  FLASH   $(BINARY).hex\n"
+	$(Q)$(OPENOCD_CMD) -c "inv_flash $(BINARY).hex"
 
-.PHONY: directories images clean
+reset:
+	$(Q)$(OPENOCD_CMD) -c "inv_reset"
+
+.PHONY: directories images clean flash reset
 
 get-deps:
 	@printf "  GIT SUBMODULE\n"
