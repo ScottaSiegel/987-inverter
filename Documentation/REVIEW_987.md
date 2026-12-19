@@ -18,6 +18,7 @@ IDs: **R** = safety or behaviour, **I** = the VCU interface, **C** = configurati
 | R3 | Any node on the powertrain bus can start the motor (SDO start command, CAN RX map onto `opmode`), bypassing the start checks | High |
 | R1 | Loss of the VCU's 0x3F frame does not stop the inverter. It stops switching only if `dirmode` drops to neutral | High (config dependent) |
 | R4 | Low DC voltage in RUN does not stop the inverter: it keeps switching through a BMS open or precharge | High (system sequence) |
+| R11 | PC11 (`vtg_out`) drives the board's DC link discharge (schematic, to confirm). Stock firmware switches it on below `udcmin`, which at the saved 450 V is the whole 987 pack range: discharge on during precharge and driving | High (to confirm) |
 | C1 | `potmode` must be CAN (2). Left at 0, the inverter reads its own unwired throttle pins while start and direction come from CAN | High (config) |
 | I1–I7 | VCU interface: timing, CRC, counter lockout, 0x190 layout, pedal scaling, a VCU-side array overrun | Medium |
 | R5–R10 | Overvoltage latency, BMS input ignored on Tesla hardware, rough idc estimate, precharge error noise, temperature sensor faults, watchdog | Low to medium |
@@ -119,6 +120,16 @@ Readings outside a table clamp to its ends. The Tesla heatsink table covers 0 to
 
 The firmware feeds the independent watchdog in the 100 ms task but never starts it. If the bootloader does not start it, a hang in an interrupt can leave the gates in their last state. **Check:** read `IWDG_SR` / `IWDG_PR` after boot, or confirm in the OpenInverter bootloader source.
 
+### R11. Discharge on PC11 is switched by the voltage window (high, to confirm)
+
+[vehiclecontrol.cpp:511](../src/vehiclecontrol.cpp#L511), [digio_prj.h:20](../include/digio_prj.h#L20)
+
+Added 2026-12-19, from the VCU repo's emergency open review (`EMERGENCY_OPEN.md` D4, `HARDWARE_ITEMS.md`, Active Discharge). The user read the OpenInverter board schematic: the board has a DC link discharge circuit driven by PC11. In this firmware PC11 is `vtg_out`, "voltage out of range", set every 10 ms when udc < `udcmin` or udc > `udcmax` (skipped only with the i3 heatsink sensor, where the pin is SPI). It is not remapped for Tesla hardware. The board readout (`board_readout_2026-12-09/config_report.txt`) has the defaults: `udcmin` 450 V, `udcmax` 520 V, `snshs` 0, `hwver` 3. The 987 pack is about 288 to 403 V (16 packs in series; 6 cells each, not checked; 3.0 to 4.2 V per cell), so with these settings PC11 is on whenever HV is present: the discharge would load the BMS precharge (2.5 kΩ now: it may never reach 98 %) and heat its resistor continuously while driving. Below about 450 V it is also on at rest, which is harmless only because there is no HV then.
+
+**Check first (no HV):** confirm on the schematic and the board that PC11 drives the discharge, and find the discharge resistor's rating and time constant. **Fix:** do not drive PC11 from the voltage window on this board. Drive it as a discharge, with its own rule (proposal: on only when the inverter is in OFF and the VCU has asked the BMS to open, or HV is confirmed open; never while precharging or in RUN), host tested. Setting `udcmin` below the pack minimum (part of C-table row `udcmin`) avoids the problem only while udc stays above it, and turns discharge on exactly when the pack sags or the BMS opens under load, so it is not a fix on its own. **Bench check:** udc from a bench supply below and above `udcmin`, scope PC11 and the discharge gate, before any HV.
+
+No `// 987 REVIEW R11` markup in the code yet: adding a line would shift the line numbers quoted in this document.
+
 ## VCU interface
 
 ### I1. Torque command 0x3F: timing, counter, CRC (answers `SYSTEM_INTERFACE.md` open items)
@@ -175,7 +186,7 @@ Values are per the Tesla LDU OpenInverter documentation and the pack, which is n
 | `idlemode`, `cruisemode` | 3 (Off), 0 (Off) | No creep or cruise without the VCU |
 | `chargemode` | 0 | Forward + reverse would enter inverter charging |
 | `controlid`, `controlcheck`, `nodeid`, `canspeed` | 63, 1, 1, 2 (500k) | Match `Can_OI` and the powertrain bus |
-| `udcsw`, `udcmin`, `udcmax`, `udclim` | from the pack | Pack not decided. `udclim` below the LDU's hardware rating |
+| `udcsw`, `udcmin`, `udcmax`, `udclim` | from the pack | Saved values are the defaults (330, 450, 520, 540 V, readout 2026-12-09). Pack 288 to 403 V (16 packs in series, decided 2026-12-05). `udclim` below the LDU's hardware rating. **R11:** `udcmin` also switches PC11 (discharge, to confirm) |
 | `potmin`, `potmax`, `regentravel`, `offthrotregen`, `brakeregen` | same as the VCU | I5 |
 | `ocurlim`, `il1gain`, `il2gain`, `udcgain`, `udcofs` | LDU board values, then calibrated | `ocurlim` default 100 A is far too low for the LDU |
 | `polepairs`, `encmode`, `numimp`, `fmax`, `boost`, `fweak`, `fslip*`, `ampmin`, `iacmax` | LDU values | Motor tuning |
@@ -190,7 +201,7 @@ Values are per the Tesla LDU OpenInverter documentation and the pack, which is n
 
 ## Suggested order
 
-1. Set and save the configuration table (C1 first) and check it with the motor unpowered.
+1. Set and save the configuration table (C1 first) and check it with the motor unpowered. Confirm R11 (PC11 = discharge) before any HV reaches the inverter.
 2. Fix R2 and R3 in this repo; add R1 (OFF on CAN loss) and R4 (OFF on low udc in RUN). Each needs host tests in `test/test_vcu.cpp`, which already exercises `CanReceive`.
 3. On the VCU side: I4, a short start pulse (R2), and the start and stop sequence with the BMS (R4, I6) in `SYSTEM_INTERFACE.md`.
 4. Bench, no HV: R2 trip test, R9 sensor unplug test, R10 watchdog check, 0x3F/0x190 exchange with the VCU.
